@@ -59,12 +59,18 @@ export function MyGroups({ email, groups }: { email: string; groups: MineGroup[]
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body),
     });
-    const data = (await response.json().catch(() => ({}))) as { error?: string; name?: string; closed?: boolean };
+    const data = (await response.json().catch(() => ({}))) as {
+      error?: string;
+      name?: string;
+      closed?: boolean;
+      notice?: string;
+    };
     setBusy(null);
     if (!response.ok) {
       setError(data.error || "That change did not save.");
       return;
     }
+    setError(data.notice ?? null);
     setRows((current) =>
       current.map((group) =>
         group.slug === slug
@@ -211,6 +217,21 @@ function GroupRow({
       >
         {group.closed ? "Open the group again" : "We're done"}
       </button>
+      {group.closed ? (
+        <button
+          type="button"
+          className={`${quietBtn} mt-3`}
+          disabled={busy === group.slug}
+          onClick={() => void onPatch(group.slug, { closed: true })}
+        >
+          Write the highlights
+        </button>
+      ) : (
+        <p className="mt-3 text-sm leading-6 text-muted">
+          Finishing reads what everyone wrote and chooses a name, a mood, and the words. The pictures
+          stay the ones people uploaded, arranged from their captions.
+        </p>
+      )}
       <ul className="mt-4 flex flex-col gap-2">
         {group.people.map((person) => (
           <li key={person.id} className="flex items-center justify-between gap-3">

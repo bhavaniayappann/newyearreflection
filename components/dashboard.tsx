@@ -14,6 +14,7 @@ export function Dashboard({ dashboard }: { dashboard: DashboardData }) {
       {dashboard.photos.length > 0 ? (
         <div>
           <p className="text-xs font-medium tracking-[0.22em] text-accent uppercase">Pictures</p>
+          {dashboard.collageLine ? <p className="mt-2 text-muted">{dashboard.collageLine}</p> : null}
           <ul className="mt-4 grid grid-cols-2 gap-2">
             {dashboard.photos.map((photo, index) => (
               <li

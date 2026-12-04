@@ -36,6 +36,7 @@ create table if not exists accounts (
 );
 
 alter table groups add column if not exists owner_id uuid references accounts (id);
+alter table groups add column if not exists highlight jsonb;
 create index if not exists groups_owner_idx on groups (owner_id);
 
 alter table groups enable row level security;

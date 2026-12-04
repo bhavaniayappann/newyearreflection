@@ -1,5 +1,6 @@
 import type { Card, Group } from "@/lib/db";
-import { buildDashboard, type Dashboard } from "@/lib/dashboard";
+import { buildDashboard, type Dashboard, type DashboardPhoto } from "@/lib/dashboard";
+import type { GroupHighlight } from "@/lib/highlight";
 import { COVER_PROMPT_ID, MAX_CARDS, PROMPTS } from "@/lib/prompts";
 import { signedPhotoUrl } from "@/lib/photos";
 
@@ -57,9 +58,37 @@ export async function presentGroup(group: Group, cards: Card[]): Promise<GroupSu
     count: cards.length,
     full: cards.length >= MAX_CARDS,
     closed,
-    dashboard: cards.length > 0 ? await buildDashboard(cards) : null,
+    dashboard: cards.length > 0 ? await presentDashboard(cards, group.highlight) : null,
     cards: summaries,
   };
+}
+
+async function presentDashboard(cards: Card[], highlight: GroupHighlight | null): Promise<Dashboard> {
+  const dashboard = await buildDashboard(cards);
+  if (!highlight) return dashboard;
+  return {
+    ...dashboard,
+    mood: highlight.mood,
+    note: highlight.note,
+    collageLine: highlight.collageLine,
+    words: highlight.words.map((text, index) => ({ text, count: highlight.words.length - index })),
+    photos: orderPhotos(dashboard.photos, highlight.photoIndexes),
+  };
+}
+
+function orderPhotos(photos: DashboardPhoto[], indexes: number[]) {
+  const used = new Set<number>();
+  const ordered: DashboardPhoto[] = [];
+  for (const index of indexes) {
+    const photo = photos[index];
+    if (!photo || used.has(index)) continue;
+    used.add(index);
+    ordered.push(photo);
+  }
+  photos.forEach((photo, index) => {
+    if (!used.has(index)) ordered.push(photo);
+  });
+  return ordered.length > 0 ? ordered : photos;
 }
 
 export async function presentCard(group: Group, card: Card): Promise<CardDetail> {

@@ -18,6 +18,7 @@ export type Dashboard = {
   note: string;
   words: DashboardWord[];
   photos: DashboardPhoto[];
+  collageLine?: string;
 };
 
 const STOP = new Set([

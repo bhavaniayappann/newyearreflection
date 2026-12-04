@@ -3,6 +3,7 @@ import path from "path";
 import { randomUUID } from "crypto";
 import { ApiError } from "@/lib/errors";
 import { backend } from "@/lib/backend";
+import { parseHighlight, type GroupHighlight } from "@/lib/highlight";
 import { deletePhoto } from "@/lib/photos";
 import { randomSlug } from "@/lib/tokens";
 
@@ -14,6 +15,7 @@ export type Group = {
   ownerId: string | null;
   createdAt: string;
   closedAt: string | null;
+  highlight: GroupHighlight | null;
 };
 
 export type Account = {
@@ -44,6 +46,7 @@ type GroupRow = {
   owner_id?: string | null;
   created_at: string;
   closed_at?: string | null;
+  highlight?: unknown;
 };
 
 type AccountRow = {
@@ -125,6 +128,7 @@ function mapGroup(row: GroupRow): Group {
     ownerId: row.owner_id ?? null,
     createdAt: row.created_at,
     closedAt: row.closed_at ?? null,
+    highlight: parseHighlight(row.highlight),
   };
 }
 
@@ -133,6 +137,7 @@ function asGroup(group: Partial<Group> & Pick<Group, "id" | "slug" | "name" | "e
     ...group,
     ownerId: group.ownerId ?? null,
     closedAt: group.closedAt ?? null,
+    highlight: parseHighlight(group.highlight),
   };
 }
 
@@ -255,6 +260,7 @@ export async function createGroupWithCard(input: {
         ownerId: input.ownerId,
         createdAt: new Date().toISOString(),
         closedAt: null,
+        highlight: null,
       };
       const card = mapCard(cardRow(group.id, input.card));
       data.groups.push(group);
@@ -359,6 +365,26 @@ export async function updateCard(
   if (error) {
     console.error(error);
     throw new ApiError(500, "The reflection could not be saved.");
+  }
+}
+
+export async function setGroupHighlight(groupId: string, highlight: GroupHighlight | null) {
+  const store = backend();
+  if (store.kind === "local") {
+    await withLock(async () => {
+      const data = await readLocal();
+      const group = data.groups.find((item) => item.id === groupId);
+      if (!group) throw new ApiError(404, "This group does not exist.");
+      group.highlight = highlight;
+      await writeLocal(data);
+    });
+    return;
+  }
+  const { error } = await store.client.from("groups").update({ highlight }).eq("id", groupId);
+  if (error) {
+    console.error(error);
+    if (error.code === "42703" || error.code === "PGRST204") return;
+    throw new ApiError(500, "The highlights could not be saved.");
   }
 }
 
